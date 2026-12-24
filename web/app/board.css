@@ -7,6 +7,7 @@
   --rule: #ebe7e7;
   --accent: #795c91;
   --warn: #9c5d42;
+  --danger: #b3261e;
   --u1: #e6f0e7;
   --u2: #fff0d4;
   --u3: #f9e3df;
@@ -30,6 +31,7 @@
     --rule: #39343d;
     --accent: #c4a8d7;
     --warn: #e7aa8b;
+    --danger: #ff8a7a;
     --u1: #1f3b2c;
     --u2: #453516;
     --u3: #4a2420;
@@ -54,6 +56,7 @@
   --rule: #39343d;
   --accent: #c4a8d7;
   --warn: #e7aa8b;
+  --danger: #ff8a7a;
   --u1: #1f3b2c;
   --u2: #453516;
   --u3: #4a2420;
@@ -248,6 +251,72 @@
 
 .note.priority-3 {
   background: var(--u3);
+}
+
+.note.dragging {
+  position: relative;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.drop-before,
+.drop-after {
+  position: relative;
+}
+
+.drop-before::before,
+.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.drop-before::before {
+  top: -7px;
+}
+
+.drop-after::after {
+  bottom: -7px;
+}
+
+.drop-into .empty {
+  border-color: var(--accent);
+}
+
+.drop-full::before,
+.drop-full::after {
+  background: var(--warn);
+}
+
+.drop-full .empty {
+  border-color: var(--warn);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  font-size: 13px;
+}
+
+/* The radio itself is out of sight, so its focus ring goes on the pill. */
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--warn);
+  outline-offset: 3px;
+}
+
+.choice:disabled {
+  opacity: .45;
+  cursor: default;
 }
 
 .check {
