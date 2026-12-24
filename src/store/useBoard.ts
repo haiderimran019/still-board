@@ -4,11 +4,11 @@ import { clearedToday } from '../board/whispers';
 import * as repo from '../db/repository';
 import type { FreeUp } from '../db/repository';
 import type { Note, Priority, Section } from '../db/schema';
+import { feel } from '../feel/haptics';
+import * as reminders from '../feel/reminders';
 
 /** A line the board says, and optionally the way to take it back. */
 export type Notice = { text: string; undo?: () => Promise<void> };
-import { feel } from '../feel/haptics';
-import * as reminders from '../feel/reminders';
 
 /**
  * The board, and everything that changes it.

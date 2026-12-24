@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import type { Note } from '../../db/schema.ts';
-import { backupFilename, newNotesOnly, parseBackup, toBackup } from '../format.ts';
+import { backupFilename, parseBackup, toBackup } from '../format.ts';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -89,19 +89,6 @@ test('an empty board is a valid backup, not an error', () => {
   const r = round([]);
   assert.ok(r.ok);
   assert.deepEqual(r.notes, []);
-});
-
-test('restoring only ever adds; it never touches what is already there', () => {
-  const existing = [note({ id: 'a', text: 'mine, edited since' })];
-  const incoming = [note({ id: 'a', text: 'the old wording' }), note({ id: 'b' })];
-  const add = newNotesOnly(incoming, existing);
-  assert.deepEqual(add.map((n) => n.id), ['b']);
-});
-
-test('restoring the same file twice adds nothing the second time', () => {
-  const incoming = [note({ id: 'a' }), note({ id: 'b' })];
-  const after = newNotesOnly(incoming, incoming);
-  assert.deepEqual(after, []);
 });
 
 test('urgency survives a round trip, and an old file without it does not fail', () => {

@@ -187,7 +187,6 @@ const s = StyleSheet.create({
   scroll: { paddingHorizontal: space.lg, paddingBottom: space.xxl },
   group: { marginTop: space.lg, marginBottom: space.xs },
   blurb: { marginBottom: space.md },
-  who: { marginBottom: space.sm },
   button: {
     borderWidth: 1,
     borderRadius: radius.card,
@@ -198,6 +197,5 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   hint: { marginTop: 2 },
-  quiet: { minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center' },
   status: { marginTop: space.xl, alignItems: 'center', gap: space.md },
 });

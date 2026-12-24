@@ -117,7 +117,7 @@
   }
 
   function renderNote(note, done = false) {
-    const card = el('div', `note tint-${Math.abs(note.tint || 0) % 4} priority-${[0, 1, 2, 3].includes(note.priority) ? note.priority : 0}${done ? ' done-note' : ''}`);
+    const card = el('div', `note priority-${[0, 1, 2, 3].includes(note.priority) ? note.priority : 0}${done ? ' done-note' : ''}`);
     const check = el('button', 'check', done ? '↶' : '');
     check.type = 'button';
     check.setAttribute('aria-label', done ? `Restore ${note.text}` : `Mark ${note.text} done`);

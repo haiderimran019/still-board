@@ -15,7 +15,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CaptureSheet } from '../components/CaptureSheet';
 import { DragProvider, DraggableNote, useDrag } from '../components/DragBoard';
 import { MenuSheet } from '../components/MenuSheet';
-import { NoteCard } from '../components/NoteCard';
 import { NoteSheet } from '../components/NoteSheet';
 import { SomedayBox } from '../components/SomedayBox';
 import { BackupSheet } from './BackupSheet';
@@ -64,7 +63,8 @@ type Props = {
  * the Next lane, keeping the three-column layout without hiding existing work.
  *
  * The composer bar at the top is the only way in: tapping it opens the
- * capture sheet. Tapping a note comes in step 5, completing it in step 6.
+ * capture sheet. Tapping a note opens it; everything else it can do is on the
+ * note sheet.
  */
 export function BoardScreen({
   notes,

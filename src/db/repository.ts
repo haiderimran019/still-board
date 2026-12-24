@@ -4,7 +4,7 @@ import { expoOpener } from './driver';
 import { migrate } from './migrations';
 import { between, needsRenumber, renumber, STEP } from './positions';
 import type { Note, NoteRow, Priority, Section } from './schema';
-import { SECTIONS, toNote } from './schema';
+import { toNote } from './schema';
 
 /**
  * The only file that knows SQLite exists. Everything above it deals in Notes.
@@ -354,6 +354,3 @@ export async function __resetAll(): Promise<void> {
   const d = await db();
   await d.runAsync('DELETE FROM notes');
 }
-
-export { SECTIONS };
-export type { Note, Section };
