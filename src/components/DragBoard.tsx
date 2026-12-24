@@ -46,6 +46,8 @@ type DragApi = {
   /** Where it would land, and whether it is allowed to. */
   target: Drop | null;
   allowed: boolean;
+  /** Whether a section has room. Says so on the board when it does not. */
+  accepts: (to: Section, from: Section) => boolean;
   registerNote: (id: string, section: Section, view: Measurable | null) => void;
   registerSection: (section: Section, view: Measurable | null) => void;
   begin: (note: Note, index: number) => void;
@@ -163,6 +165,16 @@ export function DragProvider({
     [canDrop, draggingId]
   );
 
+  const accepts = useCallback(
+    (to: Section, start: Section) => {
+      if (canDrop(to, start)) return true;
+      feel.refused();
+      onRefused(to);
+      return false;
+    },
+    [canDrop, onRefused]
+  );
+
   const finish = useCallback(
     (commit: boolean) => {
       const id = draggingId;
@@ -176,17 +188,13 @@ export function DragProvider({
 
       if (!commit || !id || !t || !start) return;
 
-      if (t.section !== start.section && !canDrop(t.section, start.section)) {
-        feel.refused();
-        onRefused(t.section);
-        return;
-      }
+      if (t.section !== start.section && !accepts(t.section, start.section)) return;
       if (isNoOp(t, start.section, start.index)) return;
 
       feel.resolved();
       onDrop(id, t.section, t.index);
     },
-    [canDrop, draggingId, onDrop, onRefused, target]
+    [accepts, draggingId, onDrop, target]
   );
 
   const api = useMemo<DragApi>(
@@ -194,6 +202,7 @@ export function DragProvider({
       draggingId,
       target,
       allowed,
+      accepts,
       registerNote,
       registerSection,
       begin,
@@ -201,7 +210,7 @@ export function DragProvider({
       end: () => finish(true),
       cancel: () => finish(false),
     }),
-    [allowed, begin, draggingId, finish, move, registerNote, registerSection, target]
+    [accepts, allowed, begin, draggingId, finish, move, registerNote, registerSection, target]
   );
 
   return <DragContext.Provider value={api}>{children}</DragContext.Provider>;
@@ -301,6 +310,8 @@ export function DraggableNote({
         onReorder(note, index + a.by);
         break;
       case 'move':
+        // A full Now has already said no; saying "Moved" after it would be a lie.
+        if (!drag.accepts(a.to, note.section)) return;
         onMove(note, a.to);
         break;
     }

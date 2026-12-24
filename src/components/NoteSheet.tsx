@@ -54,25 +54,34 @@ export function NoteSheet({
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Reset for a different note only. The same note comes back as a new object
+  // after every write, and starting over then would wipe what is being typed.
+  const id = note?.id;
   useEffect(() => {
     if (note) {
       setText(note.text);
       setBusy(false);
     }
-  }, [note]);
+  }, [id]);
 
   if (!note) return null;
 
   /** Edits are kept on the way out — there is no Save button to forget. */
-  const closeKeepingEdits = async () => {
+  const keepEdits = async () => {
     const next = text.trim();
     if (next.length > 0 && next !== note.text) await onEdit(note.id, next);
+  };
+
+  const closeKeepingEdits = async () => {
+    await keepEdits();
     onClose();
   };
 
+  /** Every button is a way out too, so the words are saved before it runs. */
   const act = async (run: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
+    await keepEdits();
     await run();
     onClose();
   };

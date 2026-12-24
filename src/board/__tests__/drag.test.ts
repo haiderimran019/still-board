@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { dropTarget, isNoOp, sectionAt } from '../drag.ts';
+import { dropTarget, isNoOp, placeAmongAll, sectionAt } from '../drag.ts';
 import type { NoteRect, SectionRect } from '../drag.ts';
 
 let passed = 0;
@@ -73,6 +73,25 @@ test('a drop that changes nothing is recognised as such', () => {
   assert.equal(isNoOp({ section: 'now', index: 1 }, 'now', 1), true);
   assert.equal(isNoOp({ section: 'now', index: 2 }, 'now', 1), false);
   assert.equal(isNoOp({ section: 'next', index: 1 }, 'now', 1), false);
+});
+
+test('a drop lands beside the note it was dropped on, whatever is hidden', () => {
+  const all = ['boxed1', 'boxed2', 'a', 'b', 'c'];
+  const visible = ['a', 'b', 'c'];
+  // 'c' dropped between 'a' and 'b': index 1 on screen, 3 in the section.
+  assert.equal(placeAmongAll(all, visible, 'c', 1), 3);
+  assert.equal(placeAmongAll(all, visible, 'c', 0), 2);
+  // 'a' to the bottom of what is on screen.
+  assert.equal(placeAmongAll(all, visible, 'a', 2), 4);
+});
+
+test('with nothing hidden the place is the one asked for', () => {
+  for (const i of [0, 1, 2]) assert.equal(placeAmongAll(['a', 'b', 'c'], ['a', 'b', 'c'], 'b', i), i);
+});
+
+test('a drop into a section with nothing on screen goes to its end', () => {
+  assert.equal(placeAmongAll(['boxed1', 'boxed2'], [], 'x', 0), 2);
+  assert.equal(placeAmongAll([], [], 'x', 0), 0);
 });
 
 test('an unmeasured board refuses rather than guessing', () => {
