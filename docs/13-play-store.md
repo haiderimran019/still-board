@@ -226,7 +226,7 @@ in your test build and fail for everyone who installs from the store.
 
 ## 7. Before pressing publish
 
-- [ ] `npm test` — 102 assertions, all green
+- [ ] `npm test`, all green
 - [ ] `npx tsc --noEmit`
 - [ ] `npx expo-doctor` — 20/20
 - [ ] `eas build -p android --profile preview`, installed on a real phone

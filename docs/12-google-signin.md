@@ -110,7 +110,7 @@ backup that actually gets used, which is why it is listed first on the sheet.
 and never deletes one. The copy on this phone may well be newer than the copy
 in the file, and silently replacing it with an older version is
 indistinguishable from losing work. So running a restore twice is harmless,
-and running it on the wrong phone costs you nothing. 13 tests cover the parser
+and running it on the wrong phone costs you nothing. Tests cover the parser
 alone, including that a single damaged note rejects the whole file rather than
 half-restoring it.
 

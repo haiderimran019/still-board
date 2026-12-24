@@ -14,7 +14,7 @@
 ## C1 — progress
 
 Three identities drafted and applied to the same lane of notes:
-[directions.html](../directions.html).
+[directions.html](../prototypes/directions.html).
 
 | | Direction | Type | Stance |
 |---|---|---|---|
