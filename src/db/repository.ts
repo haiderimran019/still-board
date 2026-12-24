@@ -1,4 +1,4 @@
-import { DONE_WINDOW_DAYS } from '../config';
+import { DONE_WINDOW_DAYS, NOW_LIMIT } from '../config';
 import type { Db, Opener } from './driver';
 import { expoOpener } from './driver';
 import { migrate } from './migrations';
@@ -84,7 +84,9 @@ export async function countIn(section: Section): Promise<number> {
 
 /**
  * Appends to the end of a section. The limit on Now is a product rule, not a
- * storage one, so it is enforced above this layer — see the store.
+ * storage one, so it is enforced above this layer — see the store. The two
+ * exceptions are uncomplete() and importNotes(): notes coming back on their
+ * own, with nobody there to ask, settle in Next once Now is full.
  */
 export async function create(text: string, section: Section): Promise<Note> {
   const d = await db();
@@ -205,17 +207,25 @@ export async function complete(noteId: string): Promise<void> {
   );
 }
 
-/** Undo for a completed note: back to the board, at the end of its section. */
-export async function uncomplete(noteId: string): Promise<void> {
+/**
+ * Undo for a completed note: back to the board, at the end of its section, or
+ * of Next when it came from a Now that has filled up since. Returns true in
+ * that second case, so the board can say where the note went.
+ */
+export async function uncomplete(noteId: string): Promise<boolean> {
   const d = await db();
+  const r = await d.getFirstAsync<{ section: Section }>('SELECT section FROM notes WHERE id = ?', [
+    noteId,
+  ]);
+  if (!r) return false;
+  // Counted while the note is still finished, so it is not counted itself.
+  const full = r.section === 'now' && (await countIn('now')) >= NOW_LIMIT;
   await d.runAsync('UPDATE notes SET completed_at = NULL, updated_at = ? WHERE id = ?', [
     now(),
     noteId,
   ]);
-  const r = await d.getFirstAsync<{ section: Section }>('SELECT section FROM notes WHERE id = ?', [
-    noteId,
-  ]);
-  if (r) await moveToEnd(noteId, r.section);
+  await moveToEnd(noteId, full ? 'next' : r.section);
+  return full;
 }
 
 export async function remove(noteId: string): Promise<void> {
@@ -289,24 +299,48 @@ export async function exportAll(): Promise<Note[]> {
  * Restoring must never overwrite: the copy on this phone may well be newer
  * than the copy in the file, and silently replacing it with an older version
  * is indistinguishable from losing work. Returns how many were added.
+ *
+ * Two boards of five Now notes each would make a Now of ten, so once Now is
+ * full the rest of the incoming ones are put at the end of Next instead.
  */
 export async function importNotes(incoming: readonly Note[]): Promise<number> {
   const d = await db();
   let added = 0;
   await d.withTransactionAsync(async () => {
+    let inNow = await countIn('now');
+    const last = await d.getFirstAsync<{ p: number | null }>(
+      "SELECT MAX(position) AS p FROM notes WHERE section = 'next' AND completed_at IS NULL"
+    );
+    let endOfNext = last?.p ?? 0;
+    for (const n of incoming) {
+      if (n.section === 'next' && n.completedAt === null) {
+        endOfNext = Math.max(endOfNext, n.position);
+      }
+    }
+
     for (const n of incoming) {
       const exists = await d.getFirstAsync<{ id: string }>('SELECT id FROM notes WHERE id = ?', [
         n.id,
       ]);
       if (exists) continue;
+      let { section, position } = n;
+      if (section === 'now' && n.completedAt === null) {
+        if (inNow >= NOW_LIMIT) {
+          section = 'next';
+          endOfNext += STEP;
+          position = endOfNext;
+        } else {
+          inNow++;
+        }
+      }
       await d.runAsync(
         `INSERT INTO notes (id, text, section, position, tint, created_at, updated_at, completed_at, remind_at, priority)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           n.id,
           n.text,
-          n.section,
-          n.position,
+          section,
+          position,
           n.tint,
           n.createdAt,
           n.updatedAt,

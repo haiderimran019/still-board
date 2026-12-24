@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { NOW_LIMIT } from '../../config.ts';
 import * as repo from '../repository.ts';
 import { SECTIONS } from '../schema.ts';
 import { fileDriver } from './nodeDriver.ts';
@@ -277,6 +278,40 @@ try {
     ]);
     assert.equal(added, 1);
     assert.equal((await repo.listBoard())[0].remindAt, null);
+  });
+
+  await test('putting a finished note back into a full Now settles it in Next', async () => {
+    await repo.__resetAll();
+    const first = await repo.create('Finished, then wanted back', 'now');
+    await repo.complete(first.id);
+    for (let i = 0; i < NOW_LIMIT; i++) await repo.create(`Filler ${i}`, 'now');
+
+    assert.equal(await repo.uncomplete(first.id), true);
+    assert.equal(await repo.countIn('now'), NOW_LIMIT);
+    const back = (await repo.listBoard()).find((n) => n.id === first.id);
+    assert.equal(back?.section, 'next');
+    assert.equal(back?.completedAt, null);
+  });
+
+  await test('a backup cannot push Now past its limit, and loses nothing trying', async () => {
+    await repo.__resetAll();
+    for (let i = 0; i < 5; i++) await repo.create(`Mine ${i}`, 'now');
+    const tail = await repo.create('Already at the end of Next', 'next');
+    const theirs = Array.from({ length: 5 }, (_, i) => ({
+      ...tail,
+      id: `theirs-${i}`,
+      text: `Theirs ${i}`,
+      section: 'now' as const,
+      position: (i + 1) * 1024,
+    }));
+    // A finished note is not on the board, so it takes no place in Now.
+    const finished = { ...theirs[0], id: 'theirs-done', completedAt: Date.now() };
+
+    assert.equal(await repo.importNotes([finished, ...theirs]), 6);
+    assert.equal(await repo.countIn('now'), NOW_LIMIT);
+    const next = (await repo.listBoard()).filter((n) => n.section === 'next').map((n) => n.id);
+    assert.deepEqual(next, [tail.id, 'theirs-2', 'theirs-3', 'theirs-4']);
+    assert.equal((await repo.listDone())[0].section, 'now');
   });
 
   console.log(`\n${passed} repository tests passed (real SQLite, reopened from disk)`);
