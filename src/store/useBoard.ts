@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { clearedToday } from '../board/whispers';
+import { NOW_LIMIT } from '../config';
 import * as repo from '../db/repository';
 import type { FreeUp } from '../db/repository';
 import type { Note, Priority, Section } from '../db/schema';
+import { feel } from '../feel/haptics';
+import * as reminders from '../feel/reminders';
 
 /** A line the board says, and optionally the way to take it back. */
 export type Notice = { text: string; undo?: () => Promise<void> };
-import { feel } from '../feel/haptics';
-import * as reminders from '../feel/reminders';
 
 /**
  * The board, and everything that changes it.
@@ -62,6 +63,19 @@ export function useBoard() {
     })();
   }, [refresh]);
 
+  /** Something wanted into a full Now. Said once, quietly, then gone. */
+  const refuse = useCallback(() => {
+    say('Now is full. Finish or move something first.');
+  }, [say]);
+
+  /** Asked of the database, because an Undo can be tapped long after a render. */
+  const nowIsFull = useCallback(async () => (await repo.countIn('now')) >= NOW_LIMIT, []);
+
+  /** Said when a note that belonged to Now had to come back somewhere else. */
+  const settledInNext = useCallback(() => {
+    say('Now is full, so that note is in Next.');
+  }, [say]);
+
   const create = useCallback(
     async (text: string, section: Section) => {
       await repo.create(text, section);
@@ -74,6 +88,8 @@ export function useBoard() {
   const swapIntoNow = useCallback(
     async (text: string, outgoingId: string, how: FreeUp) => {
       await repo.createInNowBySwapping(text, outgoingId, how);
+      // However it left, it is no longer something to be nudged about.
+      await reminders.cancel(outgoingId);
       await refresh();
     },
     [refresh]
@@ -82,19 +98,38 @@ export function useBoard() {
   const edit = useCallback(
     async (id: string, text: string) => {
       await repo.edit(id, text);
+      // The notification carries its own copy of the words, so it has to be
+      // rewritten too or it would go off quoting the old ones.
+      const at = (notes ?? []).find((n) => n.id === id)?.remindAt ?? null;
+      if (at !== null && at > Date.now()) await reminders.schedule(id, text, at);
       await refresh();
     },
-    [refresh]
+    [notes, refresh]
   );
 
   /** Moving out of Now drops the reminder, so the scheduled one has to go too. */
   const move = useCallback(
     async (id: string, section: Section) => {
+      if (section === 'now' && (await nowIsFull())) {
+        feel.refused();
+        refuse();
+        return;
+      }
       if (section !== 'now') await reminders.cancel(id);
       await repo.moveToEnd(id, section);
       await refresh();
     },
-    [refresh]
+    [nowIsFull, refresh, refuse]
+  );
+
+  /** Back onto the board, at the end of the section it came from. */
+  const restore = useCallback(
+    async (id: string) => {
+      const displaced = await repo.uncomplete(id);
+      await refresh();
+      if (displaced) settledInNext();
+    },
+    [refresh, settledInNext]
   );
 
   /**
@@ -107,12 +142,9 @@ export function useBoard() {
       await reminders.cancel(id);
       await repo.complete(id);
       await refresh();
-      say('Cleared.', async () => {
-        await repo.uncomplete(id);
-        await refresh();
-      });
+      say('Cleared.', () => restore(id));
     },
-    [refresh, say]
+    [refresh, restore, say]
   );
 
   /**
@@ -126,16 +158,18 @@ export function useBoard() {
    */
   const remove = useCallback(
     async (id: string) => {
-      const gone = (notes ?? []).find((n) => n.id === id) ?? done.find((n) => n.id === id);
+      const gone = (await repo.exportAll()).find((n) => n.id === id);
       await reminders.cancel(id);
       await repo.remove(id);
       await refresh();
       say('Dropped.', gone ? async () => {
         await repo.importNotes([gone]);
         await refresh();
+        const back = (await repo.listBoard()).find((n) => n.id === id);
+        if (back && back.section !== gone.section) settledInNext();
       } : undefined);
     },
-    [done, notes, refresh, say]
+    [refresh, say, settledInNext]
   );
 
   /**
@@ -156,13 +190,14 @@ export function useBoard() {
         say('Notifications are off for this app, so the reminder was not set.');
         return;
       }
-      const note = (notes ?? []).find((n) => n.id === id);
+      // Read fresh: the note may have been reworded a moment ago, on the way here.
+      const note = (await repo.listBoard()).find((n) => n.id === id);
       await repo.setReminder(id, at);
       await reminders.schedule(id, note?.text ?? 'A note is waiting for you', at);
       feel.added();
       await refresh();
     },
-    [notes, refresh, say]
+    [refresh, say]
   );
 
   const setUrgency = useCallback(
@@ -184,15 +219,6 @@ export function useBoard() {
     [refresh]
   );
 
-  /** Back onto the board, at the end of the section it came from. */
-  const restore = useCallback(
-    async (id: string) => {
-      await repo.uncomplete(id);
-      await refresh();
-    },
-    [refresh]
-  );
-
   /** Where a drag ends up: section and position in one write. */
   const reorder = useCallback(
     async (id: string, section: Section, index: number) => {
@@ -202,11 +228,6 @@ export function useBoard() {
     },
     [refresh]
   );
-
-  /** A drag that Now could not accept. Said once, quietly, then gone. */
-  const refuse = useCallback(() => {
-    say('Now is full. Finish or move something first.');
-  }, [say]);
 
   const nowNotes = useMemo(() => (notes ?? []).filter((n) => n.section === 'now'), [notes]);
 

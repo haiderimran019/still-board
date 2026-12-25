@@ -15,7 +15,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CaptureSheet } from '../components/CaptureSheet';
 import { DragProvider, DraggableNote, useDrag } from '../components/DragBoard';
 import { MenuSheet } from '../components/MenuSheet';
-import { NoteCard } from '../components/NoteCard';
 import { NoteSheet } from '../components/NoteSheet';
 import { SomedayBox } from '../components/SomedayBox';
 import { BackupSheet } from './BackupSheet';
@@ -24,6 +23,7 @@ import { DoneScreen } from './DoneScreen';
 import { NowGauge } from '../components/NowGauge';
 import { SectionHeading } from '../components/SectionHeading';
 import { DAY_FILTERS, filterCounts, matchesFilter, type DayFilter } from '../board/dayFilter';
+import { placeAmongAll } from '../board/drag';
 import { headerLine, somedayFade, splitSomeday } from '../board/whispers';
 import type { Notice } from '../store/useBoard';
 import { APP_NAME, NOW_LIMIT } from '../config';
@@ -64,7 +64,8 @@ type Props = {
  * the Next lane, keeping the three-column layout without hiding existing work.
  *
  * The composer bar at the top is the only way in: tapping it opens the
- * capture sheet. Tapping a note comes in step 5, completing it in step 6.
+ * capture sheet. Tapping a note opens it; everything else it can do is on the
+ * note sheet.
  */
 export function BoardScreen({
   notes,
@@ -93,7 +94,10 @@ export function BoardScreen({
   const wide = width >= 900;
   const [capturing, setCapturing] = useState(false);
   const [boxOpen, setBoxOpen] = useState(false);
-  const [opened, setOpened] = useState<Note | null>(null);
+  // The id, not the note: the sheet stays open while urgency changes, and a
+  // copy taken when it opened would go on showing the old one.
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  const opened = notes.find((n) => n.id === openedId) ?? null;
   const [showDone, setShowDone] = useState(false);
   const [showBackup, setShowBackup] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -103,6 +107,15 @@ export function BoardScreen({
   const counts = filterCounts(notes, now);
   const shown = notes.filter((n) => matchesFilter(n.createdAt, now, filter));
   const bySection = (s: Section) => shown.filter((n) => n.section === s);
+
+  /** The board counts what is on screen; the database counts everything. */
+  const reorder = (id: string, section: Section, index: number) => {
+    const visible = bySection(section);
+    const out = section === 'someday' ? splitSomeday(visible, now.getTime()).out : visible;
+    const all = notes.filter((n) => n.section === section);
+    const ids = (list: Note[]) => list.map((n) => n.id);
+    void onReorder(id, section, placeAmongAll(ids(all), ids(out), id, index));
+  };
 
   // The tagline is for strangers; by the second launch the user isn't one, so
   // the line under the wordmark describes the board instead.
@@ -118,7 +131,7 @@ export function BoardScreen({
     <DragProvider
       enabled={filter === 'all'}
       canDrop={(to) => to !== 'now' || nowNotes.length < NOW_LIMIT}
-      onDrop={(id, section, index) => void onReorder(id, section, index)}
+      onDrop={reorder}
       onRefused={onRefused}
     >
     <SafeAreaView style={[s.screen, { backgroundColor: t.c.board }]} edges={['top', 'bottom']}>
@@ -239,7 +252,10 @@ export function BoardScreen({
           {(['now', 'next', 'someday'] as const).map((section, columnIndex) => {
             const items = bySection(section);
             const nextWeekItems = section === 'next' ? bySection('nextweek') : [];
-            const count = items.length + nextWeekItems.length;
+            // Now is counted whole even under a filter: "2 / 7" on a full Now
+            // would promise room that is not there.
+            const count =
+              section === 'now' ? nowNotes.length : items.length + nextWeekItems.length;
             return (
               <View
                 key={section}
@@ -249,19 +265,19 @@ export function BoardScreen({
                 ]}
               >
                 <View style={s.section}>
-                  <SectionHeading section={section} count={section === 'next' ? count : items.length} />
-                  {section === 'now' && <NowGauge count={items.length} />}
+                  <SectionHeading section={section} count={count} />
+                  {section === 'now' && <NowGauge count={count} />}
 
                   <SectionNotes
                     section={section}
                     items={items}
                     open={boxOpen}
                     onToggleBox={() => setBoxOpen((v) => !v)}
-                    onOpen={setOpened}
+                    onOpen={(n) => setOpenedId(n.id)}
                     onComplete={(n) => onComplete(n.id)}
                     onDrop={(n) => void onDelete(n.id)}
                     onMoveTo={(n, to) => void onMove(n.id, to)}
-                    onReorder={(n, i) => void onReorder(n.id, n.section, i)}
+                    onReorder={(n, i) => reorder(n.id, n.section, i)}
                   />
                   {section === 'next' && (
                     <>
@@ -284,11 +300,11 @@ export function BoardScreen({
                         items={nextWeekItems}
                         open={boxOpen}
                         onToggleBox={() => setBoxOpen((v) => !v)}
-                        onOpen={setOpened}
+                        onOpen={(n) => setOpenedId(n.id)}
                         onComplete={(n) => onComplete(n.id)}
                         onDrop={(n) => void onDelete(n.id)}
                         onMoveTo={(n, to) => void onMove(n.id, to)}
-                        onReorder={(n, i) => void onReorder(n.id, n.section, i)}
+                        onReorder={(n, i) => reorder(n.id, n.section, i)}
                       />
                     </>
                   )}
@@ -328,7 +344,7 @@ export function BoardScreen({
 
       <NoteSheet
         note={opened}
-        onClose={() => setOpened(null)}
+        onClose={() => setOpenedId(null)}
         onEdit={onEdit}
         onMove={onMove}
         onComplete={onComplete}

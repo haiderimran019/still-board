@@ -1,52 +1,55 @@
 # still.
 
-**A calm sticky-note board that lets you focus on seven things at a time.**
+A calm to-do board for people whose lists only ever grow. "Now" holds seven notes, and when it is full you have to choose what leaves.
 
-[Open the board in your browser](https://haiderimran019.github.io/still-board/app/). No sign-up is needed.
+**[Open the board](https://haiderimran019.github.io/still-board/app/)** · [About it](https://haiderimran019.github.io/still-board/) · No sign-up.
 
-<p>
-  <img src="mockups/5-app-step1-light.jpg" width="260" alt="The phone app in light mode">
-  <img src="mockups/6-app-step1-dark.jpg" width="260" alt="The phone app in dark mode">
-</p>
+![The still. board with three lanes: Now with 4 of 7 notes, Next, and Someday](docs/screenshot.png)
 
-Most task apps let you store endless tasks, so the list only grows. Here, everything sits in one of three lanes:
+## What you can do
 
-| Lane | What goes in it | Limit |
-|---|---|---|
-| **Now** | What you're focusing on | 7 notes |
-| **Next** | Soon, but not today | None |
-| **Someday** | Ideas with no pressure | None |
+- Write a note and put it in **Now**, **Next**, **Next week** or **Someday**.
+- Move notes by dragging, with buttons on a phone, or with Alt and the arrow keys.
+- Mark how urgent a note is. The colour always comes with a word.
+- Finish or delete a note and undo it. Finished notes stay listed for 30 days.
+- See only the notes you added today, this week or earlier.
+- Download the whole board as one file and open it in another browser.
 
-## Two versions
+## How it works
 
-- **Web board** (`web/`): plain HTML, CSS and JavaScript. Notes stay in your browser. Use *Download backup* and *Import backup* to move them.
-- **Phone app** (repo root): Expo and TypeScript, with notes in SQLite on the device. It can keep a backup copy in a private folder in your own Google Drive.
+There are two versions in this repo. They do not sync with each other, but they read the same backup file.
 
-The two don't sync with each other.
+| Version | Where | Built with | Notes are kept |
+|---|---|---|---|
+| Web board | `web/` | Plain HTML, CSS and JavaScript | In your browser |
+| Phone app | the main folder | Expo (React Native) and TypeScript | In SQLite, a small database on the phone |
+
+The rules, such as the limit of seven and the order of notes, are separate from the screens. That lets the tests run them directly, including against a real SQLite file. GitHub runs the tests on every pull request.
 
 ## Run it
 
+You need Node 22.
+
 ```bash
-npm install
-npx expo start      # phone app
-npm test            # board, database, backup and sync tests
+npm ci
+npm test
 npm run typecheck
+npx expo start      # phone app, needs Expo Go or an emulator
 ```
 
-For the web board, open `web/app/index.html`. Pushes to `main` publish `web/` to GitHub Pages.
+The web board has no build step. Open `web/app/index.html` in a browser.
 
-## How it was built
+## Limits
 
-I ran this as a small Agile project, and each step is written down.
+- The phone app is not released. It passes its tests and bundles for Android, but has not been tried on a real phone.
+- Clearing your browser data deletes the web board. Download a backup first.
+- Reminders are only in the phone app. So is the optional copy in your own Google Drive, which is not set up for Android yet.
+- The Drive copy only adds notes. A note deleted on one phone stays on the other.
 
-| Stage | Documents |
-|---|---|
-| Planning | [Vision](docs/01-vision.md) · [Backlog](docs/02-backlog.md) |
-| Sprint 1, web prototype | [Plan](docs/03-sprint-1-plan.md) · [Test notes](docs/04-test-notes.md) · [Review](docs/05-sprint-1-review.md) |
-| Sprint 2, design and accessibility | [Plan](docs/06-sprint-2-plan.md) · [Design tokens](docs/07-design-tokens.md) · [Test notes](docs/08-sprint-2-test-notes.md) · [Closeout](docs/09-sprint-2-closeout.md) |
-| Sprint 3, phone app | [Plan](docs/10-mobile-plan.md) · [Build log](docs/11-sprint-3-log.md) · [Google sign-in](docs/12-google-signin.md) · [Play Store notes](docs/13-play-store.md) · [First run and accessibility](docs/14-onboarding-and-accessibility.md) |
-| Prototypes | [Board](prototypes/board.html) · [Canvas idea](prototypes/canvas.html) · [Phone screens](prototypes/screens.html) · [Design directions](prototypes/directions.html) |
+## More
+
+The project was run in short sprints, and every plan, test note and review is in [docs](docs/README.md). [Privacy policy](https://haiderimran019.github.io/still-board/privacy.html).
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

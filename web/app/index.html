@@ -11,7 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700&family=Shantell+Sans:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./board.css">
-  <title>still. — Your board</title>
+  <title>still. | Your board</title>
+  <script src="./board.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -29,6 +30,7 @@
     </header>
 
     <div id="menu" class="menu" hidden>
+      <p>Drag a note to reorder it or change its section. On a phone, open the note and use Move up or Move down. With a keyboard, hold Alt and press the up or down arrow.</p>
       <p>Your notes stay in this browser on this device. Export a copy before clearing browser data or moving devices.</p>
       <div class="menu-actions">
         <button id="export" type="button">Download backup</button>
@@ -73,6 +75,7 @@
       <span class="hint">A thought is enough. You can change it later.</span>
       <fieldset><legend>Put it in</legend><div id="section-options" class="choice-row"></div></fieldset>
       <div id="priority-wrap" hidden><fieldset><legend>How urgent</legend><div id="priority-options" class="choice-row"></div></fieldset></div>
+      <div id="order-wrap" hidden><fieldset><legend>Order in its list</legend><div class="choice-row"><button id="move-up" class="choice" type="button">Move up</button><button id="move-down" class="choice" type="button">Move down</button></div></fieldset></div>
       <div id="limit-message" class="limit-message" hidden><strong>Now is full.</strong> Finish or move a note first, or choose another place.</div>
       <p id="dialog-notice" class="limit-message" role="status" aria-live="polite" hidden></p>
       <div class="dialog-actions"><button id="delete-note" class="danger-button" type="button" hidden>Drop note</button><button id="save-note" class="primary-button" type="submit">Add note</button></div>

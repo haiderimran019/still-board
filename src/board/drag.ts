@@ -65,6 +65,27 @@ export function dropTarget(
   return { section, index };
 }
 
+/**
+ * Turns a place among the notes you can see into a place among all of them.
+ *
+ * A section can hold notes that are not on screen: Someday folds its oldest
+ * into the box, and the day filter hides whatever does not match. An index
+ * counted without those would put the note in among them instead of where it
+ * was dropped, so the place is found again by the visible note it goes above.
+ */
+export function placeAmongAll(
+  all: readonly string[],
+  visible: readonly string[],
+  id: string,
+  index: number
+): number {
+  const rest = all.filter((n) => n !== id);
+  const seen = visible.filter((n) => n !== id);
+  if (seen.length === 0) return rest.length;
+  if (index < seen.length) return rest.indexOf(seen[Math.max(0, index)]);
+  return rest.indexOf(seen[seen.length - 1]) + 1;
+}
+
 /** True when the drop would change nothing, so the write can be skipped. */
 export function isNoOp(drop: Drop, from: Section, currentIndex: number): boolean {
   return drop.section === from && drop.index === currentIndex;

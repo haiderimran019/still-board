@@ -115,14 +115,3 @@ export function parseBackup(text: string): ParseResult {
 
   return { ok: true, notes, exportedAt: num(f.exportedAt) ? f.exportedAt : 0 };
 }
-
-/**
- * What restoring would actually do. Notes already on the board are left
- * exactly as they are — a restore adds, it never overwrites or removes, so
- * running it twice is harmless and running it on the wrong phone is not a
- * catastrophe.
- */
-export function newNotesOnly(incoming: readonly Note[], existing: readonly Note[]): Note[] {
-  const have = new Set(existing.map((n) => n.id));
-  return incoming.filter((n) => !have.has(n.id));
-}

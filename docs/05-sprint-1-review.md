@@ -2,7 +2,7 @@
 
 ## Increment
 
-A working board: **[board.html](../board.html)** — capture a note, drag or key it
+A working board: **[board.html](../prototypes/board.html)** — capture a note, drag or key it
 between Now / Next / Someday, and run into the 7-note wall when Now is full.
 State survives a reload. Works on a phone-width screen in light and dark.
 
